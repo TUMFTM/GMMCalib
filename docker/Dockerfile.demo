@@ -1,0 +1,25 @@
+# Headless replication demo of GMMCalib (IROS 2024), layered on the upstream image.
+#
+#   docker build -t osrr/tumftm__gmmcalib:upstream -f docker/Dockerfile .
+#   docker build -t osrr/tumftm__gmmcalib:demo -f docker/Dockerfile.demo .
+#
+# Default: the authors' 3 real frame pairs (data/), their bundled result, and the
+# paper's random-error test against three ICP variants. CPU only.
+#   docker run --rm osrr/tumftm__gmmcalib:demo
+# Three-cube scene of the paper, ray-cast by us because the CARLA clouds are not public:
+#   docker run --rm osrr/tumftm__gmmcalib:demo python /demo/run_demo.py --sim --trials 10
+# CADCalib (added to the repository in 2026, not in the paper):
+#   docker run --rm osrr/tumftm__gmmcalib:demo python /app/src/gmmcalib.py --data_path ../data/single_chair/ \
+#     --config_file_path ../config/config_single_chair.yaml --model_path ../data/models/chair.obj --method cad_calib
+# Per-trial errors are written as JSON to $OUTPUT_DIR when it is set.
+ARG BASE_IMAGE=osrr/tumftm__gmmcalib:upstream
+FROM ${BASE_IMAGE}
+
+COPY docker/demo /demo
+RUN useradd --create-home --uid 1000 demo
+# RERUN=OFF (as in the CI workflow): without a display the viewer cannot start, and
+# the SDK may then wait for it at exit. One BLAS thread per worker process.
+ENV RERUN=OFF OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONUNBUFFERED=1
+WORKDIR /home/demo
+USER demo
+CMD ["python", "/demo/run_demo.py"]
